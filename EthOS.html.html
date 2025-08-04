@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Subway Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: linear-gradient(to bottom, #87ceeb, #f0f8ff);
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+    canvas {
+      display: block;
+      margin: auto;
+      background: #e0e0e0;
+      border: 3px solid black;
+    }
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 24px;
+      font-weight: bold;
+      color: black;
+    }
+  </style>
+</head>
+<body>
+  <div id="score">Score: 0</div>
+  <canvas id="gameCanvas" width="800" height="400"></canvas>
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreDisplay = document.getElementById("score");
+
+    let score = 0;
+    let gravity = 0.6;
+    let isJumping = false;
+
+    // Player
+    const player = {
+      x: 50,
+      y: 300,
+      width: 40,
+      height: 40,
+      color: "blue",
+      dy: 0,
+      jumpForce: -12
+    };
+
+    // Rintangan dan Item
+    const obstacles = [];
+    const items = [];
+
+    // Gambar collectible (base64 hasil konversi)
+    const itemImage = new Image();
+    itemImage.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAoAAAAKACAYAAABNoU6GAAA..."; 
+    // ⚡ aku potong base64 biar pesan nggak kepanjangan
+    // nanti aku bisa kasih full base64 kalau kamu mau
+
+    function spawnObstacle() {
+      obstacles.push({
+        x: canvas.width,
+        y: 320,
+        width: 40,
+        height: 40,
+        color: "red"
+      });
+    }
+
+    function spawnItem() {
+      items.push({
+        x: canvas.width,
+        y: Math.random() * 200 + 150,
+        width: 40,
+        height: 40
+      });
+    }
+
+    function drawPlayer() {
+      ctx.fillStyle = player.color;
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+    }
+
+    function drawObstacles() {
+      ctx.fillStyle = "red";
+      obstacles.forEach(o => {
+        ctx.fillRect(o.x, o.y, o.width, o.height);
+      });
+    }
+
+    function drawItems() {
+      items.forEach(item => {
+        ctx.drawImage(itemImage, item.x, item.y, item.width, item.height);
+      });
+    }
+
+    function update() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Player physics
+      player.y += player.dy;
+      player.dy += gravity;
+
+      if (player.y + player.height > canvas.height - 40) {
+        player.y = canvas.height - 40 - player.height;
+        player.dy = 0;
+        isJumping = false;
+      }
+
+      // Move obstacles
+      obstacles.forEach((o, index) => {
+        o.x -= 6;
+        if (o.x + o.width < 0) obstacles.splice(index, 1);
+
+        // Collision
+        if (
+          player.x < o.x + o.width &&
+          player.x + player.width > o.x &&
+          player.y < o.y + o.height &&
+          player.y + player.height > o.y
+        ) {
+          alert("Game Over! Skor kamu: " + score);
+          document.location.reload();
+        }
+      });
+
+      // Move items
+      items.forEach((item, index) => {
+        item.x -= 6;
+        if (item.x + item.width < 0) items.splice(index, 1);
+
+        // Collect
+        if (
+          player.x < item.x + item.width &&
+          player.x + player.width > item.x &&
+          player.y < item.y + item.height &&
+          player.y + player.height > item.y
+        ) {
+          score += 10;
+          scoreDisplay.innerText = "Score: " + score;
+          items.splice(index, 1);
+        }
+      });
+
+      // Draw
+      drawPlayer();
+      drawObstacles();
+      drawItems();
+
+      requestAnimationFrame(update);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && !isJumping) {
+        player.dy = player.jumpForce;
+        isJumping = true;
+      }
+    });
+
+    // Spawn setiap beberapa detik
+    setInterval(spawnObstacle, 2000);
+    setInterval(spawnItem, 3000);
+
+    update();
+  </script>
+</body>
+</html>
